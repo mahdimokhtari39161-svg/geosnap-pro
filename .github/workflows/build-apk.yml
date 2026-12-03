@@ -92,21 +92,29 @@ jobs:
 
           settings_text = settings.read_text(encoding="utf-8")
           if "https://maven.tapsell.ir" not in settings_text:
-              match = re.search(r"repositories\\s*\\{", settings_text)
+              dependency_section = settings_text.find("dependencyResolutionManagement")
+              search_from = dependency_section if dependency_section >= 0 else 0
+              match = re.search(r"repositories\s*\{", settings_text[search_from:])
               if not match:
                   raise SystemExit("Could not locate dependency repositories in Android settings.")
-              settings_text = settings_text[:match.end()] + '\\n        maven { url "https://maven.tapsell.ir" }' + settings_text[match.end():]
+              insert_at = search_from + match.end()
+              repository_line = (
+                  '\n        maven("https://maven.tapsell.ir")'
+                  if settings.suffix == ".kts"
+                  else '\n        maven { url "https://maven.tapsell.ir" }'
+              )
+              settings_text = settings_text[:insert_at] + repository_line + settings_text[insert_at:]
           settings.write_text(settings_text, encoding="utf-8")
 
           gradle = Path("android/app/build.gradle")
           text = gradle.read_text(encoding="utf-8")
           if "ir.tapsell:tapsell:1.4.0-alpha05" not in text:
-              match = re.search(r"(?m)^dependencies\\s*\\{", text)
+              match = re.search(r"(?m)^dependencies\s*\{", text)
               if not match:
                   raise SystemExit("Could not locate Android app dependencies block.")
               additions = (
-                  "\\n    implementation 'ir.tapsell:tapsell:1.4.0-alpha05'"
-                  "\\n    implementation 'ir.tapsell.mediation.adapter:legacy:1.4.0-alpha05'\\n"
+                  "\n    implementation 'ir.tapsell:tapsell:1.4.0-alpha05'"
+                  "\n    implementation 'ir.tapsell.mediation.adapter:legacy:1.4.0-alpha05'\n"
               )
               text = text[:match.end()] + additions + text[match.end():]
 
@@ -133,7 +141,7 @@ jobs:
                   index = manifest_text.find("<application")
                   if index < 0:
                       raise SystemExit("Could not find Android application manifest tag.")
-                  manifest_text = manifest_text[:index] + "    " + permission + "\\n    " + manifest_text[index:]
+                  manifest_text = manifest_text[:index] + "    " + permission + "\n    " + manifest_text[index:]
           manifest.write_text(manifest_text, encoding="utf-8")
           print("Tapsell Mediation SDK and native bridge configured.")
           PY
