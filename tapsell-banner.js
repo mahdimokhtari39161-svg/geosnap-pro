@@ -9,11 +9,16 @@
 
   var lastHomeState = null;
   var busy = false;
+  var pluginInstance = null;
 
   function getPlugin() {
     var cap = window.Capacitor;
     if (!cap || typeof cap.isNativePlatform !== "function" || !cap.isNativePlatform()) return null;
-    return cap.Plugins && cap.Plugins.GeoSnapTapsell ? cap.Plugins.GeoSnapTapsell : null;
+    if (typeof cap.isPluginAvailable !== "function" || !cap.isPluginAvailable("GeoSnapTapsell")) return null;
+    if (!pluginInstance && typeof cap.registerPlugin === "function") {
+      pluginInstance = cap.registerPlugin("GeoSnapTapsell");
+    }
+    return pluginInstance;
   }
 
   function isHomeVisible() {
