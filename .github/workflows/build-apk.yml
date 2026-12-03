@@ -85,27 +85,17 @@ jobs:
           from pathlib import Path
           import re
 
-          settings = Path("android/settings.gradle")
-          if not settings.exists():
-              settings = Path("android/settings.gradle.kts")
-          if not settings.exists():
-              raise SystemExit("Capacitor settings.gradle was not generated.")
+          root_gradle = Path("android/build.gradle")
+          if not root_gradle.exists():
+              raise SystemExit("Capacitor root build.gradle was not generated.")
 
-          settings_text = settings.read_text(encoding="utf-8")
-          if "https://maven.tapsell.ir" not in settings_text:
-              dependency_section = settings_text.find("dependencyResolutionManagement")
-              search_from = dependency_section if dependency_section >= 0 else 0
-              match = re.search(r"repositories\s*\{", settings_text[search_from:])
+          root_text = root_gradle.read_text(encoding="utf-8")
+          if "https://maven.tapsell.ir" not in root_text:
+              match = re.search(r"allprojects\\s*\\{[\\s\\S]*?repositories\\s*\\{", root_text)
               if not match:
-                  raise SystemExit("Could not locate dependency repositories in Android settings.")
-              insert_at = search_from + match.end()
-              repository_line = (
-                  '\n        maven("https://maven.tapsell.ir")'
-                  if settings.suffix == ".kts"
-                  else '\n        maven { url "https://maven.tapsell.ir" }'
-              )
-              settings_text = settings_text[:insert_at] + repository_line + settings_text[insert_at:]
-          settings.write_text(settings_text, encoding="utf-8")
+                  raise SystemExit("Could not locate allprojects repositories in Android root build.gradle.")
+              root_text = root_text[:match.end()] + '\\n        maven { url "https://maven.tapsell.ir" }' + root_text[match.end():]
+          root_gradle.write_text(root_text, encoding="utf-8")
 
           gradle = Path("android/app/build.gradle")
           text = gradle.read_text(encoding="utf-8")
