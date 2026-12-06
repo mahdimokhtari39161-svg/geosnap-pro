@@ -124,7 +124,7 @@ import { registerPlugin } from "@capacitor/core";
     });
 
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) syncBanner(true);
+      if (!document.hidden) syncBanner(false);
     });
 
     var attempts = 0;
