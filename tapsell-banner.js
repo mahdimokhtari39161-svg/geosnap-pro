@@ -14,14 +14,10 @@ import { registerPlugin } from "@capacitor/core";
   var lastHomeState = null;
   var busy = false;
   var pluginInstance = null;
-  var statusNode = null;
   var retryTimer = null;
 
-  function setStatus(message, kind) {
-    if (!statusNode) return;
-    statusNode.querySelector("[data-status]").textContent = message;
-    statusNode.style.borderColor = kind === "error" ? "#e5aaaa" : (kind === "ok" ? "#a8dcca" : "#dce7e9");
-  }
+  // وضعیت فنی تپسل در رابط کاربری نمایش داده نمی‌شود.
+  function setStatus() {}
 
   function getPlugin() {
     var cap = window.Capacitor;
@@ -95,25 +91,7 @@ import { registerPlugin } from "@capacitor/core";
       });
   }
 
-  function mountDiagnostic() {
-    var home = document.getElementById("home");
-    if (!home || statusNode) return;
-    statusNode = document.createElement("div");
-    statusNode.className = "geosnap-tapsell-diagnostic";
-    statusNode.innerHTML =
-      '<strong>بررسی تبلیغات تپسل</strong><div data-status>در حال بررسی اتصال…</div>' +
-      '<button type="button" data-retry>تلاش دوباره</button>';
-    var first = home.querySelector(".section-title");
-    if (first && first.parentNode) first.parentNode.insertBefore(statusNode, first.nextSibling);
-    else home.insertBefore(statusNode, home.firstChild);
-    statusNode.querySelector("[data-retry]").addEventListener("click", function () {
-      lastHomeState = null;
-      syncBanner(true);
-    });
-  }
-
   function start() {
-    mountDiagnostic();
     syncBanner(false);
 
     document.querySelectorAll(".view").forEach(function (view) {
