@@ -39,7 +39,7 @@ public class GeoSnapTapsellPlugin extends Plugin {
         try {
             zoneId = getContext().getString(R.string.tapsell_zone_id).trim();
         } catch (Exception error) {
-            call.reject("Tapsell Zone ID is not configured.");
+            call.reject("Tapsell Zone ID is not configured: " + error.getMessage());
             return;
         }
 
@@ -72,6 +72,7 @@ public class GeoSnapTapsellPlugin extends Plugin {
                     if (!wantsVisible) {
                         Tapsell.destroyBannerAd(responseId);
                         responseId = null;
+                        call.reject("Banner request completed after the home screen was closed.");
                         return;
                     }
                     showLoadedBanner(call);
@@ -81,7 +82,7 @@ public class GeoSnapTapsellPlugin extends Plugin {
                 public void onFailure(String message) {
                     requestPending = false;
                     wantsVisible = false;
-                    call.reject("Tapsell banner request failed: " + message);
+                    call.reject("Tapsell banner request failed (no fill or SDK error): " + message);
                 }
             }
         ));
@@ -120,14 +121,18 @@ public class GeoSnapTapsellPlugin extends Plugin {
                 content.addView(bannerContainer, params);
                 bannerContainer.bringToFront();
 
+                final String activeResponseId = responseId;
                 Tapsell.showBannerAd(
-                    responseId,
+                    activeResponseId,
                     bannerContainer,
                     (FragmentActivity) activity,
                     new AdStateListener.Banner() {
                         @Override
                         public void onAdImpression() {
                             setWebBannerInset(true);
+                            JSObject result = new JSObject();
+                            result.put("impression", true);
+                            call.resolve(result);
                         }
 
                         @Override
@@ -137,15 +142,13 @@ public class GeoSnapTapsellPlugin extends Plugin {
 
                         @Override
                         public void onAdFailed(String message) {
+                            wantsVisible = false;
+                            responseId = null;
                             removeBannerView();
+                            call.reject("Tapsell received an ad but failed to display it: " + message);
                         }
                     }
                 );
-
-                setWebBannerInset(true);
-                JSObject result = new JSObject();
-                result.put("shown", true);
-                call.resolve(result);
             } catch (Exception error) {
                 removeBannerView();
                 call.reject("Could not display Tapsell banner: " + error.getMessage());
