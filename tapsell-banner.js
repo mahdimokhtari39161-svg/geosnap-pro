@@ -1,3 +1,5 @@
+import { registerPlugin } from "@capacitor/core";
+
 (function () {
   "use strict";
 
@@ -31,12 +33,13 @@
       setStatus("این اجرا، نسخه بومی اندروید نیست؛ افزونه تپسل فقط در APK فعال می‌شود.", "error");
       return null;
     }
-    if (typeof cap.isPluginAvailable !== "function" || !cap.isPluginAvailable("GeoSnapTapsell")) {
-      setStatus("افزونه بومی GeoSnapTapsell در برنامه ثبت یا شناسایی نشده است.", "error");
-      return null;
-    }
-    if (!pluginInstance && typeof cap.registerPlugin === "function") {
-      pluginInstance = cap.registerPlugin("GeoSnapTapsell");
+    if (!pluginInstance) {
+      try {
+        pluginInstance = registerPlugin("GeoSnapTapsell");
+      } catch (error) {
+        setStatus("ثبت رابط جاوااسکریپت تپسل ناموفق بود: " + (error.message || error), "error");
+        return null;
+      }
     }
     if (!pluginInstance) {
       setStatus("ساخت اتصال جاوااسکریپت به افزونه تپسل ناموفق بود.", "error");
