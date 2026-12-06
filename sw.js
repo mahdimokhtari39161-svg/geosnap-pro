@@ -1,11 +1,12 @@
 
-const CACHE_NAME = "geosnap-pro-v8";
+const CACHE_NAME = "geosnap-pro-v9";
 
 const APP_FILES = [
   "./",
   "./index.html",
   "./geosnap-v2.js",
   "./geosnap-v2-fieldkit.js",
+  "./tapsell-banner.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"
