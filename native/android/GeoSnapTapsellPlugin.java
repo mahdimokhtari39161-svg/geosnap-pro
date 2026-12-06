@@ -26,6 +26,7 @@ public class GeoSnapTapsellPlugin extends Plugin {
     private String responseId;
     private boolean requestPending = false;
     private boolean wantsVisible = false;
+    private boolean bannerDisplayed = false;
 
     @PluginMethod
     public void showBanner(PluginCall call) {
@@ -49,6 +50,13 @@ public class GeoSnapTapsellPlugin extends Plugin {
         }
 
         wantsVisible = true;
+        if (bannerDisplayed) {
+            JSObject result = new JSObject();
+            result.put("impression", true);
+            result.put("alreadyDisplayed", true);
+            call.resolve(result);
+            return;
+        }
         if (responseId != null) {
             showLoadedBanner(call);
             return;
@@ -129,6 +137,7 @@ public class GeoSnapTapsellPlugin extends Plugin {
                     new AdStateListener.Banner() {
                         @Override
                         public void onAdImpression() {
+                            bannerDisplayed = true;
                             setWebBannerInset(true);
                             JSObject result = new JSObject();
                             result.put("impression", true);
@@ -143,6 +152,7 @@ public class GeoSnapTapsellPlugin extends Plugin {
                         @Override
                         public void onAdFailed(String message) {
                             wantsVisible = false;
+                            bannerDisplayed = false;
                             responseId = null;
                             removeBannerView();
                             call.reject("Tapsell received an ad but failed to display it: " + message);
@@ -159,6 +169,7 @@ public class GeoSnapTapsellPlugin extends Plugin {
     @PluginMethod
     public void hideBanner(PluginCall call) {
         wantsVisible = false;
+        bannerDisplayed = false;
         if (responseId != null) {
             Tapsell.destroyBannerAd(responseId);
             responseId = null;
